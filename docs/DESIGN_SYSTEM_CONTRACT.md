@@ -12,7 +12,7 @@ the derivation, the bundled YAML files and the Designer engine agree.
 |---|---|
 | **Design System DocType** (+ child tables) | Source of truth at runtime. Permissions, history (`track_changes`), links from requests/campaigns. |
 | **Canonical document** (JSON/YAML mapping below) | The one interchange shape. `get_design_system(name)["system"]` returns it; `create_design_system` and `update_design_system` accept it. |
-| **YAML files** (`designer/systems/*.yaml`, StartupOS `brand/system.yaml`) | The same document on disk: engine default, CI/test fixtures, offline StartupOS instances. Import into Frappe with `create_design_system`; they are not a second source of truth for a system that lives in Frappe. |
+| **YAML files** (`designer/systems/*.yaml`, Plans `brand/system.yaml`) | The same document on disk: engine default, CI/test fixtures, offline Plans instances. Import into Frappe with `create_design_system`; they are not a second source of truth for a system that lives in Frappe. |
 
 ## The document
 
@@ -76,7 +76,7 @@ reader gives meaning to; prefer `text` for secondary text colours.
 - **Designer**: `designer.tokens.system_from_dict(document)` reads the
   core plus `extensions.designer`. It owns its dataclass; the contract
   does not mirror it.
-- **StartupOS**: `startupos.branding` reads `name`, `color.tokens` and
+- **Plans**: `plans.branding` reads `name`, `color.tokens` and
   `typography.fonts` from a `system.yaml`/`system.json`.
 - A new product reads the document from `get_design_system` and keeps
   its own settings in `extensions.<product>`.

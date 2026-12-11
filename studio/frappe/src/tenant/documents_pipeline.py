@@ -17,8 +17,8 @@
 """Background pipeline for Document Requests — the executive's side of
 the studio, mirroring ``pipeline.py``'s conventions for Design Requests.
 
-Runs on the ``long`` queue. Drives the StartupOS engine through
-``startupos_bridge`` only: place the attached questions.md at its
+Runs on the ``long`` queue. Drives the Plans engine through
+``plans_bridge`` only: place the attached questions.md at its
 canonical path, compile the document suite (or export briefs), record
 the produced files and the engine's honest warnings — missing answers
 included, verbatim — on the request.
@@ -30,7 +30,7 @@ import os
 
 import frappe
 
-from . import startupos_bridge
+from . import plans_bridge
 from .lib import documents as documents_lib
 from .lib import gating
 from .lib import profile as profile_lib
@@ -69,7 +69,7 @@ def _place_questions(req):
     the source of truth when both exist."""
     with open(_file_disk_path(req.questions_file), encoding="utf-8") as fh:
         content = fh.read()
-    return startupos_bridge.write_questions(
+    return plans_bridge.write_questions(
         req.business_name, content,
         workspace_root=req.workspace_root or None)
 
@@ -111,7 +111,7 @@ def process_document_request(name: str):
             produced = _process_briefs(req)
         else:
             produced = _process_compile(req, scope)
-    except (startupos_bridge.StartupOSBridgeError,
+    except (plans_bridge.PlansBridgeError,
             profile_lib.ProfileRenderError) as exc:
         _fail(req, str(exc))
         return
@@ -142,7 +142,7 @@ def _process_compile(req, scope: str) -> int:
     recorded."""
     artifacts = documents_lib.parse_artifacts(
         getattr(req, "artifacts", None))
-    result = startupos_bridge.compile_documents(
+    result = plans_bridge.compile_documents(
         req.business_name,
         workspace_root=req.workspace_root or None,
         compliance_root=req.compliance_root or None,
@@ -184,7 +184,7 @@ def _render_branded_profile(req, output_dir: str) -> list[dict]:
     palette comes from the request's Design System when one is linked,
     else the engine's default system; slot text comes only from real
     compiled answers — the mapping never invents data."""
-    values = startupos_bridge.instance_values(
+    values = plans_bridge.instance_values(
         req.business_name,
         workspace_root=req.workspace_root or None,
         compliance_root=req.compliance_root or None,
@@ -214,7 +214,7 @@ def _process_briefs(req) -> int:
     """Export the design-brief JSONs. Coaching notes (which answers
     unlock which brief) are the warnings — a brief blocked by missing
     answers is skipped by the engine, never invented."""
-    result = startupos_bridge.export_briefs(
+    result = plans_bridge.export_briefs(
         req.business_name,
         workspace_root=req.workspace_root or None,
         compliance_root=req.compliance_root or None,

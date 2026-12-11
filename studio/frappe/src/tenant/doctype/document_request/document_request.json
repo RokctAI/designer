@@ -16,7 +16,7 @@
    "label": "Business Name",
    "reqd": 1,
    "in_list_view": 1,
-   "description": "StartupOS instance name; the engine sanitizes it and rejects unsafe names"
+   "description": "Plans instance name; the engine sanitizes it and rejects unsafe names"
   },
   {
    "fieldname": "customer",
@@ -44,7 +44,7 @@
    "fieldname": "workspace_root",
    "fieldtype": "Data",
    "label": "Workspace Root",
-   "description": "StartupOS workspace path on this bench; empty uses the engine's documented resolution order ($STARTUPOS_ROOT, .startupos.json, Frappe site path)"
+   "description": "Plans workspace path on this bench; empty uses the engine's documented resolution order ($STARTUPOS_ROOT, .plans.json, Frappe site path)"
   },
   {
    "fieldname": "compliance_root",

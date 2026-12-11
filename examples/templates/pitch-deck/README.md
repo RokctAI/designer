@@ -5,8 +5,8 @@ data (metrics grid) and closing/ask slides. Rendered with
 `designer.template.render` — same conventions as the other templates in
 `examples/templates/`. Every canvas is the `slide-16x9` preset
 (1920×1080, screen), so a rendered slide audits directly with
-`-f slide-16x9` and drops into a 16:9 deck (e.g. the StartupOS
-`.pptx` generator, see `docs/STARTUPOS_PIPELINE.md`) as a full-bleed
+`-f slide-16x9` and drops into a 16:9 deck (e.g. the Plans
+`.pptx` generator, see `docs/PLANS_PIPELINE.md`) as a full-bleed
 background or a finished slide image.
 
 ## Palette roles

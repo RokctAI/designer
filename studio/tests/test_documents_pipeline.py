@@ -25,7 +25,7 @@ import types
 
 import frappe
 
-from _fake_startupos import install_fake_startupos
+from _fake_plans import install_fake_plans
 from studio_src import documents_pipeline
 
 
@@ -64,7 +64,7 @@ class FakeRequest:
 
 
 def _run(monkeypatch, tmp_path, **request_fields):
-    ws, calls = install_fake_startupos(monkeypatch, tmp_path)
+    ws, calls = install_fake_plans(monkeypatch, tmp_path)
     req = FakeRequest(workspace_root=str(ws), **request_fields)
     monkeypatch.setattr(frappe, "get_doc",
                         lambda doctype, name=None: req, raising=False)
@@ -99,7 +99,7 @@ def test_selection_with_profile_render_adds_the_branded_pages(
     assert [r["kind"] for r in req.outputs[-2:]] == ["render", "render"]
     # The pages exist on disk beside the engine's artifacts, populated
     # from the compiled answers.
-    cover = os.path.join(tmp_path, "StartupOS", "out",
+    cover = os.path.join(tmp_path, "Plans", "out",
                          "branded", "profile-cover.svg")
     with open(cover, encoding="utf-8") as fh:
         text = fh.read()
@@ -136,13 +136,13 @@ def test_unknown_artifact_fails_with_the_engine_message(monkeypatch,
 
 def test_api_gap_report_is_the_bridge_report_verbatim(monkeypatch,
                                                       tmp_path):
-    from studio_src import startupos_bridge
+    from studio_src import plans_bridge
     from studio_src.api import document_request as api
 
-    install_fake_startupos(monkeypatch, tmp_path)
+    install_fake_plans(monkeypatch, tmp_path)
     monkeypatch.setattr(frappe, "has_permission",
                         lambda *a, **kw: True, raising=False)
     via_api = api.get_artifact_gaps("Acme", "business_profile")
-    direct = startupos_bridge.artifact_gaps("Acme", ["business_profile"])
+    direct = plans_bridge.artifact_gaps("Acme", ["business_profile"])
     assert via_api == direct
     assert via_api["artifacts"]["business_profile"]["ready"] is False

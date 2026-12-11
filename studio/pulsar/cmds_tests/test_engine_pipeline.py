@@ -139,12 +139,12 @@ class Studio(Base):
         self.assertEqual([f.get("action") for f in camp["formats"]], ["derive", "derive"])
         self.assertEqual(len(self.reg.store.rows_of("Design Candidate")), 3)
 
-    def test_a_document_request_fails_plainly_without_the_startupos_engine(self):
+    def test_a_document_request_fails_plainly_without_answers(self):
         self.add("Document Request", name="d1", title="d", business_name="Acme", status="Queued", document_scope="Briefs")
         self.pipe.process_document_request("d1")
         row = self.get("Document Request", "d1")
         self.assertEqual(row["status"], "Failed")
-        self.assertIn("startupos", row["error_message"])
+        self.assertIn("questions.md", row["error_message"])
 
     def test_get_candidate_svg_reads_the_file_store(self):
         cmds = sys.modules["pulsar_sdk_cmds_designer_studio_cmds_ported"]

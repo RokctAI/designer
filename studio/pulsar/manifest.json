@@ -5,5 +5,5 @@
   "cmds_ported": "cmds_ported.py (committed; source of truth)",
   "cmds_unported": "cmds_unported.json (cmds still to hand-port, with the reason)",
   "jobs_ported": "jobs_ported.py (scheduler jobs, committed; source of truth)",
-  "requirements": "requirements.txt (Pillow, numpy, PyYAML, pypdf for the designer-compliance engine; the optional startupos package is only needed for Document Requests)"
+  "requirements": "requirements.txt (Pillow, numpy, PyYAML, pypdf for the designer-compliance engine; Document Requests use Pulsar core's pulsar.plans engine)"
 }

@@ -17,14 +17,14 @@ together**, each on its own engine:
   systems per client, design requests, compliance-scored candidates,
   client approval links, campaign fan-out across formats, and
   print-vendor handoff.
-- **Business executives** use the StartupOS features, built on the
-  pip-installable `startupos` engine (RokctAI/The-Rokct-Protocol,
-  `core/utils/startup_os`): answer one `questions.md`, compile the
+- **Business executives** use the Plans features, built on the
+  pip-installable `plans` engine (RokctAI/The-Rokct-Protocol,
+  `core/utils/plans`): answer one `questions.md`, compile the
   business-plan document suite, investor pitch deck `.pptx` and
   financial model `.xlsx`, and export machine-readable design briefs.
 
 The handoff between them is `create_campaign_from_briefs`: the
-executive's StartupOS brief JSONs become a Design Campaign the
+executive's Plans brief JSONs become a Design Campaign the
 designers execute.
 
 Specs implemented: `docs/SAAS_SPEC.md` (DocTypes, API, pipeline),
@@ -70,12 +70,12 @@ studio/
   that reason; background jobs are enqueued by function reference,
   never by dotted string.
 - `dependencies` lists pip packages the composed bench must install:
-  `designer-compliance` (this repo) and `startupos`, git-pinned to a
-  RokctAI/The-Rokct-Protocol SHA (`#subdirectory=core/utils/startup_os`)
-  until it is published on PyPI. StartupOS **templates do not ship in
+  `designer-compliance` (this repo) and `plans`, git-pinned to a
+  RokctAI/The-Rokct-Protocol SHA (`#subdirectory=core/utils/plans`)
+  until it is published on PyPI. Plans **templates do not ship in
   that wheel** — the composer must also place a checkout of the
-  protocol repo's `core/skills/.rok/startup_os/templates/` on the bench
-  and pass its path to `startupos_bridge.bootstrap_workspace`; the
+  protocol repo's `pulsar/plans/templates/ in Pulsar core` on the bench
+  and pass its path to `plans_bridge.bootstrap_workspace`; the
   bridge never fetches over the network at request time.
 - Every DocType is exported via `fixtures`; scheduler jobs are wired in
   `scheduler_events`.
@@ -96,7 +96,7 @@ studio/
 | Design Campaign Format (child) | Target format + resolved action + produced candidate/request. |
 | **Generation Provider** | `upload` and `mock` are implemented; `openai` / `stability` / `custom_http` are defined with clearly-marked NotImplementedError stubs. |
 | **Design Print Job** | Print-vendor handoff: deliverable candidate, vendor, final size / sides / material-finish, press-ready CMYK PDF, Draft/Sent/Proof Approved/In Production/Delivered. Billing hooks only — money lives in the host app. |
-| **Document Request** | The executive persona's job: StartupOS instance name, `document_scope` (Full Suite / Plan Chapters / Pitch Deck / Financial Model / Briefs), attached `questions.md` (or a workspace that already holds it), compliance folder path, `render_binaries`, and an optional `artifacts` selection (comma/newline-separated stems, e.g. `business_profile`): named, the engine compiles exactly those plus the compliance log and prunes nothing; empty keeps the full-suite scope behaviour unchanged. `render_profile` also renders the branded A4 company profile (cover + content SVG pages from `examples/templates/company-profile/`, palette from an optional linked Design System) when the request delivers `business_profile.md`. Same status machine as Design Request. The engine's warnings and every unanswered question land on the request verbatim. |
+| **Document Request** | The executive persona's job: Plans instance name, `document_scope` (Full Suite / Plan Chapters / Pitch Deck / Financial Model / Briefs), attached `questions.md` (or a workspace that already holds it), compliance folder path, `render_binaries`, and an optional `artifacts` selection (comma/newline-separated stems, e.g. `business_profile`): named, the engine compiles exactly those plus the compliance log and prunes nothing; empty keeps the full-suite scope behaviour unchanged. `render_profile` also renders the branded A4 company profile (cover + content SVG pages from `examples/templates/company-profile/`, palette from an optional linked Design System) when the request delivers `business_profile.md`. Same status machine as Design Request. The engine's warnings and every unanswered question land on the request verbatim. |
 | Document Request Output (child) | One produced file: path relative to the instance's `output/` + kind (document/deck/model/brief/render). |
 | **Design Studio Settings** (Single) | Defaults (provider, min score, attempts, candidates, colors, max dim), `keep_raw_days` retention, campaign regen threshold, approval-link expiry. |
 
@@ -139,7 +139,7 @@ fails with a clear message instead of a stack trace.
   missing `evidence` with the exact next step), so a caller can prompt
   for what's missing before requesting generation. Writes nothing.
 - Exec→designer handoff: `create_campaign_from_briefs(briefs, ...)` —
-  StartupOS expo-schema brief JSONs become one Design Campaign
+  Plans expo-schema brief JSONs become one Design Campaign
   (`poster` → `a1-poster`, `pullup_banner` → `pullup-banner`, `flyer` →
   `a4-poster`, the engine's own "A4 portrait poster/flyer" canvas, and
   `company_profile` → `a4-poster`, laid out by the engine's
@@ -152,7 +152,7 @@ Background pipelines: `src/tenant/pipeline.py` — `process_design_request`
 score gating and feedback-augmented regeneration for `mock`),
 `process_campaign` (derive-vs-regenerate fan-out); and
 `src/tenant/documents_pipeline.py` — `process_document_request` drives the
-StartupOS engine through `src/tenant/startupos_bridge.py` (the one-file seam
+Plans engine through `src/tenant/plans_bridge.py` (the one-file seam
 mirroring `src/tenant/engine_bridge.py`: provision/parse `questions.md`,
 compile the suite — selectively when the request names artifacts —
 report per-artifact gaps, export briefs, bootstrap a workspace from a
@@ -190,8 +190,8 @@ correctly-decorated function.
 - Realtime progress events are emitted (`design_request_progress`) but
   no frontend consumes them in this repo — the Next.js studio is a
   separate deliverable (FRONTEND_SPEC).
-- **StartupOS templates on the bench**: the pip wheel ships the engine
-  only; syncing `core/skills/.rok/startup_os/templates/` to the
+- **Plans templates on the bench**: the pip wheel ships the engine
+  only; syncing `pulsar/plans/templates/ in Pulsar core` to the
   workspace is the composer's job (see `bootstrap_workspace`).
 - **No A5 flyer format** in the engine catalog yet — flyer briefs land
   on `a4-poster` until an `a5-flyer` format exists.

@@ -12,7 +12,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-"""StartupOS expo-schema brief JSONs -> Design Campaign plan: every
+"""Plans expo-schema brief JSONs -> Design Campaign plan: every
 known asset_type maps to a real engine format, unknown ones are skipped
 with an honest note, and the executive's copy is quoted verbatim."""
 
@@ -22,7 +22,7 @@ from studio_src.lib import briefs as lib
 
 
 def _brief(code, asset_type, headline="One honest sentence"):
-    """The expo-brief shape StartupOS branding.export_briefs writes."""
+    """The expo-brief shape Plans branding.export_briefs writes."""
     return {
         "id": f"ACME-BRIEF-{code}",
         "asset_type": asset_type,
@@ -35,7 +35,7 @@ def _brief(code, asset_type, headline="One honest sentence"):
     }
 
 
-def test_every_startupos_asset_type_maps_to_a_real_engine_format():
+def test_every_plans_asset_type_maps_to_a_real_engine_format():
     designer = pytest.importorskip("designer")
     from designer import formats
     for asset_type, fmt in lib.ASSET_TYPE_FORMATS.items():

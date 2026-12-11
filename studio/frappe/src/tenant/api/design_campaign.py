@@ -64,7 +64,7 @@ def create_campaign(formats, title=None, brief="", design_system=None,
 @frappe.whitelist()
 def create_campaign_from_briefs(briefs, title=None, design_system=None,
                                 customer=None, master_request=None):
-    """The exec -> designer handoff: StartupOS-exported brief JSONs
+    """The exec -> designer handoff: Plans-exported brief JSONs
     (expo schema) become one Design Campaign with a format row per
     known asset_type (poster -> a1-poster, pullup_banner ->
     pullup-banner, flyer and company_profile -> a4-poster). Unknown

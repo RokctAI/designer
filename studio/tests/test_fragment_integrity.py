@@ -29,7 +29,7 @@ TENANT_HOOKS = MANIFEST["app_type"]["tenant"]["hooks"]
 MODULES = [
     "lib.engine_dict", "lib.tokens", "lib.gating", "lib.campaign",
     "lib.feedback", "lib.documents", "lib.briefs",
-    "engine_bridge", "startupos_bridge", "pipeline", "documents_pipeline",
+    "engine_bridge", "plans_bridge", "pipeline", "documents_pipeline",
     "tasks",
     "providers", "providers.base", "providers.mock", "providers.stubs",
     "api._common", "api.design_request", "api.design_system",
@@ -68,12 +68,12 @@ def test_manifest_shape():
                                  "RokctAI/designer@")
     engine_sha = engine_dep.rsplit("@", 1)[1]
     assert len(engine_sha) == 40 and all(c in "0123456789abcdef" for c in engine_sha)
-    startupos_dep = tenant["dependencies"][1]
-    assert startupos_dep.startswith("startupos @ git+https://github.com/"
+    plans_dep = tenant["dependencies"][1]
+    assert plans_dep.startswith("plans @ git+https://github.com/"
                                     "RokctAI/The-Rokct-Protocol@")
-    assert startupos_dep.endswith("#subdirectory=core/utils/startup_os")
-    # Git-pinned (40-hex SHA) until startupos is on PyPI.
-    sha = startupos_dep.split("@")[2].split("#")[0]
+    assert plans_dep.endswith("#subdirectory=core/utils/plans")
+    # Git-pinned (40-hex SHA) until plans is on PyPI.
+    sha = plans_dep.split("@")[2].split("#")[0]
     assert len(sha) == 40 and all(c in "0123456789abcdef" for c in sha)
     hooks = TENANT_HOOKS
     assert set(hooks) >= {"whitelisted_methods", "fixtures", "scheduler_events"}

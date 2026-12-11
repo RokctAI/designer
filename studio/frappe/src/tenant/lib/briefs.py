@@ -12,9 +12,9 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-"""StartupOS brief -> Design Campaign mapping — pure functions.
+"""Plans brief -> Design Campaign mapping — pure functions.
 
-A StartupOS ``briefs`` export writes expo-schema JSONs (id, asset_type,
+A Plans ``briefs`` export writes expo-schema JSONs (id, asset_type,
 dimensions_or_aspect, copy{headline, subcopy, cta, ...},
 visual_direction, brand_system). This module turns a batch of those
 payloads into a campaign plan: one engine format per known asset_type,
@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from typing import Mapping, Sequence
 
-# StartupOS asset_type -> designer.formats name. a4-poster is the
+# Plans asset_type -> designer.formats name. a4-poster is the
 # engine's own "A4 portrait poster/flyer" canvas — the closest print
 # format to the A5 flyer brief until an a5-flyer format exists. The
 # company_profile returnable targets the same A4 portrait preset; its

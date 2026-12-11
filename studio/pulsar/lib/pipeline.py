@@ -37,7 +37,7 @@ from . import campaign as campaign_lib
 from . import engine_dict as engine_dict_lib
 from . import gating
 from . import profile as profile_lib
-from . import startupos_bridge
+from . import plans_bridge
 from .providers import ProviderError, get_provider
 
 RASTER_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".tif")
@@ -388,10 +388,10 @@ def process_document_request(name):
     scope = req.get("document_scope") or "Full Suite"
     try:
         if req.get("questions_file"):
-            startupos_bridge.write_questions(req.business_name, read_file(req.questions_file).decode("utf-8"),
+            plans_bridge.write_questions(req.business_name, read_file(req.questions_file).decode("utf-8"),
                                              workspace_root=req.get("workspace_root") or None)
         produced = _process_briefs(req) if scope == "Briefs" else _process_compile(req, scope)
-    except (startupos_bridge.StartupOSBridgeError, profile_lib.ProfileRenderError) as exc:
+    except (plans_bridge.PlansBridgeError, profile_lib.ProfileRenderError) as exc:
         _fail(req, str(exc))
         return
     except Exception as exc:
@@ -407,7 +407,7 @@ def process_document_request(name):
 
 def _process_compile(req, scope):
     artifacts = documents_lib.parse_artifacts(req.get("artifacts"))
-    result = startupos_bridge.compile_documents(
+    result = plans_bridge.compile_documents(
         req.business_name, workspace_root=req.get("workspace_root") or None,
         compliance_root=req.get("compliance_root") or None,
         render=documents_lib.needs_render(scope, bool(req.get("render_binaries"))), only=artifacts or None)
@@ -428,7 +428,7 @@ def _process_compile(req, scope):
 
 
 def _render_branded_profile(req, output_dir):
-    values = startupos_bridge.instance_values(req.business_name, workspace_root=req.get("workspace_root") or None,
+    values = plans_bridge.instance_values(req.business_name, workspace_root=req.get("workspace_root") or None,
                                               compliance_root=req.get("compliance_root") or None)
     sdict = system_dict(req.design_system) if req.get("design_system") else None
     pages = profile_lib.render_profile_pages(values["values"], system_dict=sdict, pack_dir=req.get("profile_pack_dir") or None,
@@ -444,7 +444,7 @@ def _render_branded_profile(req, output_dir):
 
 
 def _process_briefs(req):
-    result = startupos_bridge.export_briefs(req.business_name, workspace_root=req.get("workspace_root") or None,
+    result = plans_bridge.export_briefs(req.business_name, workspace_root=req.get("workspace_root") or None,
                                             compliance_root=req.get("compliance_root") or None)
     out_dir = result["output_dir"]
     rows = [{"file_path": os.path.relpath(path, out_dir).replace(os.sep, "/"), "kind": "brief"} for path in result["briefs"]]
