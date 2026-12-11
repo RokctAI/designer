@@ -1,7 +1,7 @@
-# StartupOS pitch-deck pipeline
+# Plans pitch-deck pipeline
 
 How designer turns a founder's brand inputs (RokctAI/The-Rokct-Protocol,
-StartupOS) into the deck-ready assets its 12-slide `.pptx` generator
+Plans) into the deck-ready assets its 12-slide `.pptx` generator
 consumes, and where the hand-off between the two repos sits.
 
 ## The pipeline
@@ -17,8 +17,8 @@ pitch-deck templates + system.yaml ──► template.render ──► designer 
 (examples/templates/pitch-deck/)       (fill slots)         (-f slide-16x9)    (slide PNGs 1920×1080)
 ```
 
-Everything lands in the StartupOS instance's `brand/` folder; the
-StartupOS generator embeds the PNGs into its `.pptx`. Designer produces
+Everything lands in the Plans instance's `brand/` folder; the
+Plans generator embeds the PNGs into its `.pptx`. Designer produces
 and polices the assets — it does not write PowerPoint files, and it does
 not generate images. Where a slide wants a photographic hero or
 background, an image model produces the raster and designer is the
@@ -37,10 +37,10 @@ Supacharge kit, `docs/SUPACHARGE_PIPELINE.md`).
 | 16:9 slide templates (`examples/templates/pitch-deck/`) | this repo | exists |
 | `slide-16x9` format preset (1920×1080, 5% margin, 18px text floor) | this repo | exists |
 | A4 company-profile templates (`examples/templates/company-profile/`, `a4-poster` preset) — the visual target for the `company_profile` tender returnable | this repo | exists |
-| Founder questionnaire → seed colours + logo upload | StartupOS | bridge, in review |
-| Calling designer and writing outputs into `brand/` | StartupOS | bridge, in review |
-| Embedding `brand/` assets into the 12-slide `.pptx` | StartupOS | bridge, in review |
-| Fragment-side StartupOS seam (`studio/frappe/src/tenant/startupos_bridge.py`: compile suite, export briefs, provision `questions.md`) | this repo (studio fragment) | exists |
+| Founder questionnaire → seed colours + logo upload | Plans | bridge, in review |
+| Calling designer and writing outputs into `brand/` | Plans | bridge, in review |
+| Embedding `brand/` assets into the 12-slide `.pptx` | Plans | bridge, in review |
+| Fragment-side Plans seam (`studio/frappe/src/tenant/plans_bridge.py`: compile suite, export briefs, provision `questions.md`) | this repo (studio fragment) | exists |
 | Document Request pipeline (exec compiles the suite from Frappe) | this repo (studio fragment) | exists |
 | Brief JSONs → Design Campaign (`create_campaign_from_briefs`) | this repo (studio fragment) | exists |
 | Image-model heroes/backgrounds for slides | image model | out of designer's scope; designer audits/complies the output |
@@ -76,7 +76,7 @@ designer render brand/logo.svg -o brand/logo.png --width 1024
 The pitch-deck pack (`examples/templates/pitch-deck/`, conventions in
 its README) covers the generator's 12 slides with four templates:
 
-| StartupOS slide | Template |
+| Plans slide | Template |
 |---|---|
 | Title | `slide-title.svg` |
 | Problem, Solution, GTM, Competition, Team, Corporate Standing | `slide-content.svg` |
@@ -125,7 +125,7 @@ heroes on those, not on `--min-score`.
 
 ## The `brand/` contract
 
-The StartupOS bridge (in review in the protocol repo) owns the folder;
+The Plans bridge (in review in the protocol repo) owns the folder;
 designer only defines what lands in it:
 
 ```
