@@ -12,7 +12,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-"""A minimal fake of the ``plans`` pip package, faithful to the
+"""A minimal fake of the ``startupos`` pip package, faithful to the
 documented API surface the bridge touches (the real engine is not
 installed in this repo's test environment). Selective generation
 mirrors the real semantics of PR #275: ``compile_instance(only=[...])``
@@ -29,11 +29,11 @@ import sys
 import types
 
 
-class FakePlansError(Exception):
+class FakeStartupOSError(Exception):
     pass
 
 
-class FakeUnknownArtifactError(FakePlansError):
+class FakeUnknownArtifactError(FakeStartupOSError):
     pass
 
 
@@ -111,20 +111,20 @@ class FakeResult:
         self.compliance_status = 0
 
 
-def install_fake_plans(monkeypatch, tmp_path, fail=False):
+def install_fake_startupos(monkeypatch, tmp_path, fail=False):
     """Inject the fake package via sys.modules. Returns (workspace
     path, calls dict recording every engine invocation)."""
-    ws = tmp_path / "Plans"
+    ws = tmp_path / "StartupOS"
     calls = {}
 
-    pkg = types.ModuleType("plans")
+    pkg = types.ModuleType("startupos")
     pkg.__version__ = "0.0-test"
 
-    errors = types.ModuleType("plans.errors")
-    errors.PlansError = FakePlansError
+    errors = types.ModuleType("startupos.errors")
+    errors.StartupOSError = FakeStartupOSError
     errors.UnknownArtifactError = FakeUnknownArtifactError
 
-    paths = types.ModuleType("plans.paths")
+    paths = types.ModuleType("startupos.paths")
     paths.resolve_workspace_root = \
         lambda explicit=None, verbose=True: str(explicit or ws)
     paths.instance_dir = lambda root, t, n: os.path.join(
@@ -132,7 +132,7 @@ def install_fake_plans(monkeypatch, tmp_path, fail=False):
     paths.templates_dir = lambda root, t: os.path.join(
         str(root), "templates", t)
 
-    safe_io = types.ModuleType("plans.safe_io")
+    safe_io = types.ModuleType("startupos.safe_io")
 
     def atomic_write(destination, content):
         os.makedirs(os.path.dirname(destination), exist_ok=True)
@@ -141,13 +141,13 @@ def install_fake_plans(monkeypatch, tmp_path, fail=False):
 
     safe_io.atomic_write = atomic_write
 
-    compiler = types.ModuleType("plans.compiler")
+    compiler = types.ModuleType("startupos.compiler")
 
     def compile_instance(instance_type, instance_name, workspace_root=None,
                          compliance_root=None, quiet=False, render=False,
                          only=None):
         if fail:
-            raise FakePlansError("Missing template folder")
+            raise FakeStartupOSError("Missing template folder")
         calls["compile"] = {"type": instance_type, "name": instance_name,
                             "root": workspace_root, "render": render,
                             "compliance_root": compliance_root,
@@ -168,7 +168,7 @@ def install_fake_plans(monkeypatch, tmp_path, fail=False):
     def load_instance_data(instance_type, instance_name, workspace_root=None,
                            compliance_root=None, quiet=True):
         if fail:
-            raise FakePlansError("No questions.md")
+            raise FakeStartupOSError("No questions.md")
         calls["load"] = {"type": instance_type, "name": instance_name}
         return types.SimpleNamespace(
             out_dir=str(ws / "out"),
@@ -189,13 +189,13 @@ def install_fake_plans(monkeypatch, tmp_path, fail=False):
     compiler.load_instance_data = load_instance_data
     compiler.missing_for_artifacts = missing_for_artifacts
 
-    branding = types.ModuleType("plans.branding")
+    branding = types.ModuleType("startupos.branding")
     branding.export_briefs = lambda data: (
         ["briefs/poster.json", "briefs/flyer.json"],
         ["poster brief skipped - answer 'Pricing Tiers' in questions.md"],
     )
 
-    parser = types.ModuleType("plans.parser")
+    parser = types.ModuleType("startupos.parser")
 
     def parse_questions_md(filepath):
         return types.SimpleNamespace(
@@ -207,14 +207,14 @@ def install_fake_plans(monkeypatch, tmp_path, fail=False):
 
     parser.parse_questions_md = parse_questions_md
 
-    agent_bridge = types.ModuleType("plans.agent_bridge")
+    agent_bridge = types.ModuleType("startupos.agent_bridge")
 
     def auto_provision_profile(instance_type, instance_name,
                                primary_base=None, key_relationships=None,
                                jurisdiction=None, workspace_root=None,
                                seed=None, full=False):
         if fail:
-            raise FakePlansError("Unsafe instance name")
+            raise FakeStartupOSError("Unsafe instance name")
         calls["provision"] = {"type": instance_type, "name": instance_name,
                               "seed": seed, "jurisdiction": jurisdiction}
         return str(ws / "instances" / instance_type / instance_name
@@ -222,15 +222,15 @@ def install_fake_plans(monkeypatch, tmp_path, fail=False):
 
     agent_bridge.auto_provision_profile = auto_provision_profile
 
-    for name, module in (("plans", pkg),
-                         ("plans.errors", errors),
-                         ("plans.paths", paths),
-                         ("plans.safe_io", safe_io),
-                         ("plans.compiler", compiler),
-                         ("plans.branding", branding),
-                         ("plans.parser", parser),
-                         ("plans.agent_bridge", agent_bridge)):
+    for name, module in (("startupos", pkg),
+                         ("startupos.errors", errors),
+                         ("startupos.paths", paths),
+                         ("startupos.safe_io", safe_io),
+                         ("startupos.compiler", compiler),
+                         ("startupos.branding", branding),
+                         ("startupos.parser", parser),
+                         ("startupos.agent_bridge", agent_bridge)):
         monkeypatch.setitem(sys.modules, name, module)
-        if name != "plans":
+        if name != "startupos":
             setattr(pkg, name.split(".")[1], module)
     return ws, calls

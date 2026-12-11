@@ -12,11 +12,11 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-"""plans_bridge against a stubbed ``plans`` package (the fake
-in ``_fake_plans``, faithful to the real API surface): the bridge
+"""startupos_bridge against a stubbed ``startupos`` package (the fake
+in ``_fake_startupos``, faithful to the real API surface): the bridge
 must call the engine's documented API, surface its honest outputs
 (warnings, missing answers, coaching, gap reports) untouched, and wrap
-every engine failure in PlansBridgeError."""
+every engine failure in StartupOSBridgeError."""
 
 from __future__ import annotations
 
@@ -25,22 +25,22 @@ import sys
 
 import pytest
 
-from _fake_plans import install_fake_plans
-from studio_src import plans_bridge
+from _fake_startupos import install_fake_startupos
+from studio_src import startupos_bridge
 
 
 def test_missing_engine_raises_bridge_error(monkeypatch):
     """Without the pip package every entry point fails with the
     install hint, not an ImportError."""
-    monkeypatch.setitem(sys.modules, "plans", None)
-    with pytest.raises(plans_bridge.PlansBridgeError,
+    monkeypatch.setitem(sys.modules, "startupos", None)
+    with pytest.raises(startupos_bridge.StartupOSBridgeError,
                        match="not installed"):
-        plans_bridge.compile_documents("Acme")
+        startupos_bridge.compile_documents("Acme")
 
 
 def test_provision_profile_passes_seed_answers(monkeypatch, tmp_path):
-    ws, calls = install_fake_plans(monkeypatch, tmp_path)
-    path = plans_bridge.provision_profile(
+    ws, calls = install_fake_startupos(monkeypatch, tmp_path)
+    path = startupos_bridge.provision_profile(
         "Acme", answers={"trading_name": "Acme (Pty) Ltd"},
         jurisdiction="ZA")
     assert path.endswith(os.path.join("Acme", "questions.md"))
@@ -50,8 +50,8 @@ def test_provision_profile_passes_seed_answers(monkeypatch, tmp_path):
 
 
 def test_compile_documents_surfaces_honest_gaps(monkeypatch, tmp_path):
-    ws, calls = install_fake_plans(monkeypatch, tmp_path)
-    result = plans_bridge.compile_documents(
+    ws, calls = install_fake_startupos(monkeypatch, tmp_path)
+    result = startupos_bridge.compile_documents(
         "Acme", workspace_root=str(ws), render=True)
     assert calls["compile"]["render"] is True
     assert "investor_pitch_deck.pptx" in result["written"]
@@ -62,10 +62,10 @@ def test_compile_documents_surfaces_honest_gaps(monkeypatch, tmp_path):
 
 
 def test_compile_documents_wraps_engine_errors(monkeypatch, tmp_path):
-    install_fake_plans(monkeypatch, tmp_path, fail=True)
-    with pytest.raises(plans_bridge.PlansBridgeError,
+    install_fake_startupos(monkeypatch, tmp_path, fail=True)
+    with pytest.raises(startupos_bridge.StartupOSBridgeError,
                        match="Missing template folder"):
-        plans_bridge.compile_documents("Acme")
+        startupos_bridge.compile_documents("Acme")
 
 
 # ------------------------------------------------- selective generation
@@ -73,8 +73,8 @@ def test_compile_documents_wraps_engine_errors(monkeypatch, tmp_path):
 def test_compile_default_passes_no_selection(monkeypatch, tmp_path):
     """No ``only`` -> the engine sees only=None: the full-suite
     behaviour (pruning included) is entirely the engine's."""
-    ws, calls = install_fake_plans(monkeypatch, tmp_path)
-    result = plans_bridge.compile_documents("Acme")
+    ws, calls = install_fake_startupos(monkeypatch, tmp_path)
+    result = startupos_bridge.compile_documents("Acme")
     assert calls["compile"]["only"] is None
     assert "01_executive_summary.md" in result["written"]
     assert "business_profile.md" in result["written"]
@@ -85,8 +85,8 @@ def test_compile_selection_passes_through_verbatim(monkeypatch, tmp_path):
     """only=[...] reaches compile_instance and the engine's written
     list — exactly the requested artifacts plus the compliance log,
     nothing pruned — comes back untouched."""
-    ws, calls = install_fake_plans(monkeypatch, tmp_path)
-    result = plans_bridge.compile_documents(
+    ws, calls = install_fake_startupos(monkeypatch, tmp_path)
+    result = startupos_bridge.compile_documents(
         "Acme", only=["business_profile"])
     assert calls["compile"]["only"] == ["business_profile"]
     assert result["written"] == ["business_profile.md", "compliance_log.md"]
@@ -94,8 +94,8 @@ def test_compile_selection_passes_through_verbatim(monkeypatch, tmp_path):
 
 def test_compile_selection_renders_only_selected_binaries(monkeypatch,
                                                           tmp_path):
-    ws, _ = install_fake_plans(monkeypatch, tmp_path)
-    result = plans_bridge.compile_documents(
+    ws, _ = install_fake_startupos(monkeypatch, tmp_path)
+    result = startupos_bridge.compile_documents(
         "Acme", only=["business_profile", "investor_pitch_deck"],
         render=True)
     assert result["written"] == [
@@ -105,18 +105,18 @@ def test_compile_selection_renders_only_selected_binaries(monkeypatch,
 
 def test_compile_unknown_artifact_surfaces_engine_message(monkeypatch,
                                                           tmp_path):
-    install_fake_plans(monkeypatch, tmp_path)
-    with pytest.raises(plans_bridge.PlansBridgeError,
+    install_fake_startupos(monkeypatch, tmp_path)
+    with pytest.raises(startupos_bridge.StartupOSBridgeError,
                        match=r"Unknown business artifact 'tender_pack'"
                              r".*Valid artifacts:"):
-        plans_bridge.compile_documents("Acme", only=["tender_pack"])
+        startupos_bridge.compile_documents("Acme", only=["tender_pack"])
 
 
 def test_compile_empty_selection_is_loud(monkeypatch, tmp_path):
-    install_fake_plans(monkeypatch, tmp_path)
-    with pytest.raises(plans_bridge.PlansBridgeError,
+    install_fake_startupos(monkeypatch, tmp_path)
+    with pytest.raises(startupos_bridge.StartupOSBridgeError,
                        match="Empty artifact selection"):
-        plans_bridge.compile_documents("Acme", only=[])
+        startupos_bridge.compile_documents("Acme", only=[])
 
 
 # --------------------------------------------------------- gap reports
@@ -124,8 +124,8 @@ def test_compile_empty_selection_is_loud(monkeypatch, tmp_path):
 def test_artifact_gaps_matches_the_cli_json_shape(monkeypatch, tmp_path):
     """The bridge's report is byte-for-byte the payload the engine CLI
     prints for ``check --for business_profile --json``."""
-    install_fake_plans(monkeypatch, tmp_path)
-    report = plans_bridge.artifact_gaps("Acme", ["business_profile"])
+    install_fake_startupos(monkeypatch, tmp_path)
+    report = startupos_bridge.artifact_gaps("Acme", ["business_profile"])
     assert report == {
         "instance_type": "business",
         "instance_name": "Acme",
@@ -145,25 +145,25 @@ def test_artifact_gaps_matches_the_cli_json_shape(monkeypatch, tmp_path):
 
 
 def test_artifact_gaps_ready_artifact(monkeypatch, tmp_path):
-    install_fake_plans(monkeypatch, tmp_path)
-    report = plans_bridge.artifact_gaps("Acme", ["01_executive_summary"])
+    install_fake_startupos(monkeypatch, tmp_path)
+    report = startupos_bridge.artifact_gaps("Acme", ["01_executive_summary"])
     entry = report["artifacts"]["01_executive_summary"]
     assert entry == {"ready": True, "unanswered": [], "evidence": []}
 
 
 def test_artifact_gaps_unknown_artifact_surfaces_engine_message(
         monkeypatch, tmp_path):
-    install_fake_plans(monkeypatch, tmp_path)
-    with pytest.raises(plans_bridge.PlansBridgeError,
+    install_fake_startupos(monkeypatch, tmp_path)
+    with pytest.raises(startupos_bridge.StartupOSBridgeError,
                        match="Unknown business artifact"):
-        plans_bridge.artifact_gaps("Acme", ["nope"])
+        startupos_bridge.artifact_gaps("Acme", ["nope"])
 
 
 # ------------------------------------------------------ instance values
 
 def test_instance_values_returns_string_namespace(monkeypatch, tmp_path):
-    ws, calls = install_fake_plans(monkeypatch, tmp_path)
-    result = plans_bridge.instance_values("Acme")
+    ws, calls = install_fake_startupos(monkeypatch, tmp_path)
+    result = startupos_bridge.instance_values("Acme")
     assert calls["load"] == {"type": "business", "name": "Acme"}
     assert result["values"]["trading_name"] == "Acme"
     # The engine's honest markers come through verbatim.
@@ -174,8 +174,8 @@ def test_instance_values_returns_string_namespace(monkeypatch, tmp_path):
 # ------------------------------------------------------- existing seams
 
 def test_parse_questions_returns_pending_map(monkeypatch, tmp_path):
-    install_fake_plans(monkeypatch, tmp_path)
-    parsed = plans_bridge.parse_questions("questions.md")
+    install_fake_startupos(monkeypatch, tmp_path)
+    parsed = startupos_bridge.parse_questions("questions.md")
     assert parsed["answers"] == {"trading_name": "Acme"}
     assert parsed["pending"] == {"pricing_tiers": "[TODO]"}
     assert parsed["labels"]["pricing_tiers"] == "Pricing Tiers"
@@ -184,8 +184,8 @@ def test_parse_questions_returns_pending_map(monkeypatch, tmp_path):
 
 def test_export_briefs_returns_absolute_paths_and_coaching(monkeypatch,
                                                            tmp_path):
-    ws, _ = install_fake_plans(monkeypatch, tmp_path)
-    result = plans_bridge.export_briefs("Acme")
+    ws, _ = install_fake_startupos(monkeypatch, tmp_path)
+    result = startupos_bridge.export_briefs("Acme")
     assert result["briefs"] == [
         os.path.join(str(ws / "out"), "briefs", "poster.json"),
         os.path.join(str(ws / "out"), "briefs", "flyer.json"),
@@ -195,8 +195,8 @@ def test_export_briefs_returns_absolute_paths_and_coaching(monkeypatch,
 
 def test_write_questions_places_file_at_canonical_path(monkeypatch,
                                                        tmp_path):
-    ws, _ = install_fake_plans(monkeypatch, tmp_path)
-    path = plans_bridge.write_questions("Acme", "# Questions\n")
+    ws, _ = install_fake_startupos(monkeypatch, tmp_path)
+    path = startupos_bridge.write_questions("Acme", "# Questions\n")
     assert path == os.path.join(
         str(ws), "instances", "business", "Acme", "questions.md")
     with open(path, encoding="utf-8") as fh:
@@ -204,12 +204,12 @@ def test_write_questions_places_file_at_canonical_path(monkeypatch,
 
 
 def test_bootstrap_workspace_syncs_local_templates(monkeypatch, tmp_path):
-    ws, _ = install_fake_plans(monkeypatch, tmp_path)
+    ws, _ = install_fake_startupos(monkeypatch, tmp_path)
     templates = tmp_path / "checkout"
     (templates / "business").mkdir(parents=True)
     (templates / "business" / "01_plan.md").write_text("x")
     (templates / "life").mkdir()
-    result = plans_bridge.bootstrap_workspace(
+    result = startupos_bridge.bootstrap_workspace(
         str(ws), templates_dir=str(templates))
     assert result["synced"] == ["business", "life"]
     assert (ws / "templates" / "business" / "01_plan.md").is_file()
@@ -219,7 +219,7 @@ def test_bootstrap_workspace_syncs_local_templates(monkeypatch, tmp_path):
 
 def test_bootstrap_workspace_without_templates_names_the_fix(monkeypatch,
                                                              tmp_path):
-    ws, _ = install_fake_plans(monkeypatch, tmp_path)
-    with pytest.raises(plans_bridge.PlansBridgeError,
-                       match="do not ship in the plans pip wheel"):
-        plans_bridge.bootstrap_workspace(str(ws))
+    ws, _ = install_fake_startupos(monkeypatch, tmp_path)
+    with pytest.raises(startupos_bridge.StartupOSBridgeError,
+                       match="do not ship in the startupos pip wheel"):
+        startupos_bridge.bootstrap_workspace(str(ws))

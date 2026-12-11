@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import pytest
 
-from _fake_plans import VALUES
+from _fake_startupos import VALUES
 from studio_src.lib import profile as lib
 
 
