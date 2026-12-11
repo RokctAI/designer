@@ -15,13 +15,13 @@
 # Copyright (c) 2026 ROKCT INTELLIGENCE (PTY) LTD
 # For license information, please see license.txt
 """Document Request API — the executive persona's entry point: turn an
-answered questions.md into the Plans document suite."""
+answered questions.md into the StartupOS document suite."""
 
 from __future__ import annotations
 
 import frappe
 
-from .. import documents_pipeline, plans_bridge
+from .. import documents_pipeline, startupos_bridge
 from ..lib import documents as documents_lib
 from ._common import require
 
@@ -131,13 +131,13 @@ def get_artifact_gaps(business_name, artifacts, workspace_root=None,
     require("Document Request", "read")
     stems = documents_lib.parse_artifacts(artifacts)
     try:
-        return plans_bridge.artifact_gaps(
+        return startupos_bridge.artifact_gaps(
             business_name, stems,
             workspace_root=workspace_root or None,
             compliance_root=compliance_root or None,
             instance_type=instance_type or "business",
         )
-    except plans_bridge.PlansBridgeError as exc:
+    except startupos_bridge.StartupOSBridgeError as exc:
         frappe.throw(str(exc))
 
 

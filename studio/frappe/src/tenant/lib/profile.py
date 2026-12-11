@@ -14,7 +14,7 @@
 
 """Branded A4 company profile — pure functions, no frappe.
 
-Maps the Plans engine's compiled values onto the company-profile
+Maps the StartupOS engine's compiled values onto the company-profile
 template pack (``examples/templates/company-profile/``, both pages the
 ``a4-poster`` preset) and renders each page to SVG with
 ``designer.template.render``. Honest by construction: only real
@@ -110,7 +110,7 @@ def profile_fields(values: Mapping[str, str],
 def resolve_pack_dir(explicit: str | None = None) -> str:
     """The company-profile pack folder. ``explicit`` wins; otherwise
     the pack is looked up beside the ``designer`` package (a repo
-    checkout). Like the Plans templates, the pack does not ship in
+    checkout). Like the StartupOS templates, the pack does not ship in
     the designer-compliance pip wheel — a bench without a checkout must
     pass the path explicitly."""
     if explicit:

@@ -16,7 +16,7 @@
 
 The canonical document is the product-neutral contract described in
 ``docs/DESIGN_SYSTEM_CONTRACT.md``: the same mapping the system YAML
-files hold, versioned by ``schema_version``. Designer, Plans and
+files hold, versioned by ``schema_version``. Designer, StartupOS and
 any future product read it and ignore what they don't understand;
 product-only settings live under ``extensions.<product>``.
 
