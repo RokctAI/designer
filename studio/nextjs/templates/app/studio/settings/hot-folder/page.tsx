@@ -25,6 +25,7 @@ import { listSheets } from "@/app/actions/studio/prepress/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormPageLoading } from "@/components/ui/loading-shapes";
 
 import t from "@/app/lib/i18n";
 const TEXT_FIELDS: [string, string][] = [
@@ -44,7 +45,7 @@ export default function HotFolderPage() {
     listSheets().then((s) => setSheets(Object.keys(s))).catch(() => setSheets([]));
   }, []);
 
-  if (!cfg) return <RiLoader4Line className="m-6 h-6 w-6 animate-spin" />;
+  if (!cfg) return <FormPageLoading className="space-y-6 p-6" title={t("studio.hot_folder")} fields={6} />;
 
   async function save() {
     const { last_run: _ignored, ...values } = cfg;

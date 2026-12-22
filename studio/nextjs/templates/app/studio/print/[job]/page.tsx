@@ -25,6 +25,7 @@ import type { Layout } from "@/app/actions/studio/prepress/types";
 import { getPrintJob, preparePrintJob, updatePrintJob } from "@/app/actions/studio/print-jobs/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormPageLoading } from "@/components/ui/loading-shapes";
 
 import t from "@/app/lib/i18n";
 const FIELDS: [string, string, string][] = [
@@ -49,11 +50,7 @@ export default function PrintJobPage({ params }: { params: Promise<{ job: string
   }, [name]);
 
   if (!job) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <RiLoader4Line className="h-6 w-6 animate-spin" />
-      </div>
-    );
+    return <FormPageLoading className="space-y-6 p-6" title={name} fields={7} />;
   }
 
   const set = (key: string, value: unknown) => setJob({ ...job, [key]: value });

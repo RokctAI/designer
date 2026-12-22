@@ -1,6 +1,6 @@
 {
   "name": "studio_sdk",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "installs": [
     {
       "from": "templates/app/services/all/studio",
@@ -30,13 +30,15 @@
     "app/services/base/platform-gateway.ts",
     "components/ui/badge.tsx",
     "components/ui/button.tsx",
-    "components/ui/card.tsx"
+    "components/ui/card.tsx",
+    "components/ui/loading-shapes.tsx"
   ],
   "_comment": {
     "app/services/base/platform-gateway.ts": "core/base (base_sdk >= 1.3.0: paasCall + platformCall with requireAuth:false for the public review page)",
     "components/ui/badge.tsx": "host shell",
     "components/ui/button.tsx": "host shell",
     "components/ui/card.tsx": "host shell",
+    "components/ui/loading-shapes.tsx": "core/base (base_sdk >= 1.76.0)",
     "cmds": "every gateway cmd sent here is whitelisted by ../frappe/manifest.json (co-location rule)"
   }
 }
