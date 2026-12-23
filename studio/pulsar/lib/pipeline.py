@@ -30,6 +30,7 @@ import time
 from pulsar import http_api
 from pulsar import platform_api_v16 as papi
 from pulsar import sdk_fx_v16 as fx
+from pulsar import tenancy
 
 from . import documents as documents_lib
 from . import engine_bridge
@@ -372,6 +373,11 @@ def _record_outputs(req, rows, warnings, completeness):
     req.save(ignore_permissions=True)
 
 
+def _disk(req, field):
+    """A folder of the server's own disk that a document request names. On a server that many businesses share, none is."""
+    return None if tenancy.enabled() else req.get(field) or None
+
+
 def _kind(relative_path):
     if relative_path.endswith(documents_lib.PITCH_DECK_SUFFIX):
         return "deck"
@@ -389,7 +395,7 @@ def process_document_request(name):
     try:
         if req.get("questions_file"):
             plans_bridge.write_questions(req.business_name, read_file(req.questions_file).decode("utf-8"),
-                                             workspace_root=req.get("workspace_root") or None)
+                                             workspace_root=_disk(req, "workspace_root"))
         produced = _process_briefs(req) if scope == "Briefs" else _process_compile(req, scope)
     except (plans_bridge.PlansBridgeError, profile_lib.ProfileRenderError) as exc:
         _fail(req, str(exc))
@@ -408,8 +414,8 @@ def process_document_request(name):
 def _process_compile(req, scope):
     artifacts = documents_lib.parse_artifacts(req.get("artifacts"))
     result = plans_bridge.compile_documents(
-        req.business_name, workspace_root=req.get("workspace_root") or None,
-        compliance_root=req.get("compliance_root") or None,
+        req.business_name, workspace_root=_disk(req, "workspace_root"),
+        compliance_root=_disk(req, "compliance_root"),
         render=documents_lib.needs_render(scope, bool(req.get("render_binaries"))), only=artifacts or None)
     selected = list(result["written"]) if artifacts else documents_lib.select_outputs(scope, result["written"])
     rows = [{"file_path": rel, "kind": _kind(rel)} for rel in selected]
@@ -428,10 +434,10 @@ def _process_compile(req, scope):
 
 
 def _render_branded_profile(req, output_dir):
-    values = plans_bridge.instance_values(req.business_name, workspace_root=req.get("workspace_root") or None,
-                                              compliance_root=req.get("compliance_root") or None)
+    values = plans_bridge.instance_values(req.business_name, workspace_root=_disk(req, "workspace_root"),
+                                              compliance_root=_disk(req, "compliance_root"))
     sdict = system_dict(req.design_system) if req.get("design_system") else None
-    pages = profile_lib.render_profile_pages(values["values"], system_dict=sdict, pack_dir=req.get("profile_pack_dir") or None,
+    pages = profile_lib.render_profile_pages(values["values"], system_dict=sdict, pack_dir=_disk(req, "profile_pack_dir"),
                                              generated_on=fx.nowdate())
     rows = []
     for rel, svg_text in pages.items():
@@ -444,8 +450,8 @@ def _render_branded_profile(req, output_dir):
 
 
 def _process_briefs(req):
-    result = plans_bridge.export_briefs(req.business_name, workspace_root=req.get("workspace_root") or None,
-                                            compliance_root=req.get("compliance_root") or None)
+    result = plans_bridge.export_briefs(req.business_name, workspace_root=_disk(req, "workspace_root"),
+                                            compliance_root=_disk(req, "compliance_root"))
     out_dir = result["output_dir"]
     rows = [{"file_path": os.path.relpath(path, out_dir).replace(os.sep, "/"), "kind": "brief"} for path in result["briefs"]]
     _record_outputs(req, rows, "\n".join(result["coaching"]), None)
@@ -464,7 +470,10 @@ def hot_folder_settings():
 
 
 def run_hot_folder_pass(force=False):
-    """One pass over the configured inbox (paths are the administrator's own settings in Design Studio Settings)."""
+    """One pass over the configured inbox. The paths are folders on the server's own disk, so on a server that many
+    businesses share there is none: a business may write its settings, and must never reach the server's files by them."""
+    if tenancy.enabled():
+        return []
     cfg = hot_folder_settings()
     if not (cfg["enabled"] or force) or not cfg["inbox"] or not cfg["outbox"]:
         return []
