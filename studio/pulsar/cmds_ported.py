@@ -216,5 +216,5 @@ _CMDS = [
 ]
 
 for _path, _name, _params, _guest, _methods in _CMDS:
-    sc.fn(_path, _params, globals()[_name], guest=_guest, methods=_methods or ("GET", "POST"))
+    sc.fn(_path, _params, globals()[_name], guest=_guest, methods=_methods)
 
