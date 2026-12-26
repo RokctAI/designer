@@ -195,3 +195,11 @@ correctly-decorated function.
   workspace is the composer's job (see `bootstrap_workspace`).
 - **No A5 flyer format** in the engine catalog yet — flyer briefs land
   on `a4-poster` until an `a5-flyer` format exists.
+
+## Folders of the server (Pulsar)
+
+A business types in the paths of the hot folder and of a document request, so the studio uses only what lies inside the
+folder that the server's own configuration names: `studio_folder` in the site's configuration. Without it, and always on a
+server that many businesses share, no folder is used: the hot folder is refused when it is saved, and a document request
+works in an empty folder of its own from its `questions_file` and keeps its papers as private files on itself. The rule is
+in `pulsar/lib/folders.py`.

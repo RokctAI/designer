@@ -126,19 +126,22 @@ def upload_file(file_data, filename):
     File. Returns {"file_url"} for create_design_request's
     ``file_urls``, comply_upload, audit_upload, extract_palette or
     create_document_request's ``questions_file``."""
-    require('File', 'create')
+    require('Design Request', 'create')
     import base64
     import os
     if not (filename or '').lower().endswith(UPLOAD_EXTENSIONS):
         fx.throw('Upload a PNG, JPEG, WebP, SVG or .md file')
     if ',' in file_data[:100]:
         file_data = file_data.split(',', 1)[1]
-    raw = base64.b64decode(file_data)
+    try:
+        raw = base64.b64decode(file_data)
+    except ValueError:
+        fx.throw('This file could not be read. Pick it again.')
     if len(raw) > MAX_UPLOAD_BYTES:
         fx.throw(f'File is too large; the limit is {MAX_UPLOAD_BYTES // (1024 * 1024)}MB per file')
-    f = fx.get_doc({'doctype': 'File', 'file_name': os.path.basename(filename), 'is_private': 1, 'content': raw})
-    f.save()
-    return {'file_url': f.file_url}
+    from pulsar import http_api, platform_api_v16
+    row = platform_api_v16.save_file(http_api.session_registry(), os.path.basename(filename), raw, 1, user=fx.session.user)
+    return {'file_url': row['file_url']}
 
 
 def list_design_systems():

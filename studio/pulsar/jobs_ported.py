@@ -112,7 +112,15 @@ def check_design_system(reg, d):
         fx.throw("\n".join(problems), title="Design System")
 
 
-DOC_EVENTS = {"Design System": {"validate": [check_design_system]}}
+def check_studio_settings(reg, d):
+    """A hot folder outside the studio's own place on the server is refused when it is saved."""
+    folders = _lib('folders')
+    now = {'inbox': d.get('hot_folder_inbox'), 'outbox': d.get('hot_folder_outbox')}
+    if (int(d.get('hot_folder_enabled') or 0) or any(now.values())) and not folders.hot(now):
+        fx.throw(folders.HOT_REFUSED)
+
+
+DOC_EVENTS = {"Design System": {"validate": [check_design_system]}, "Design Studio Settings": {"validate": [check_studio_settings]}}
 
 SCHEDULER_EVENTS = {
     "all": [

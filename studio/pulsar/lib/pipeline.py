@@ -35,6 +35,7 @@ from . import documents as documents_lib
 from . import engine_bridge
 from . import campaign as campaign_lib
 from . import engine_dict as engine_dict_lib
+from . import folders
 from . import gating
 from . import profile as profile_lib
 from . import plans_bridge
@@ -372,6 +373,42 @@ def _record_outputs(req, rows, warnings, completeness):
     req.save(ignore_permissions=True)
 
 
+FOLDER_FIELDS = ("workspace_root", "compliance_root", "profile_pack_dir")
+
+
+@contextlib.contextmanager
+def _workspace(req):
+    """Where one document request works: the folders it names, when the studio may use them, else an empty workspace of its
+    own that is gone afterwards. So no request finds the answers of another one, whatever name both give their business."""
+    named = {field: req.get(field) for field in FOLDER_FIELDS if req.get(field)}
+    at = {field: folders.allowed(path) for field, path in named.items()}
+    if not all(at.values()):
+        raise plans_bridge.PlansBridgeError("A folder of the server can't be used here. Leave the folder fields of this request empty.")
+    if at.get("workspace_root"):
+        yield at
+        return
+    if not req.get("questions_file"):
+        raise plans_bridge.PlansBridgeError("Add the answered questions.md to this request first.")
+    with tempfile.TemporaryDirectory(prefix="studio-") as root:
+        plans_bridge.bootstrap_workspace(root)
+        try:
+            yield dict(at, workspace_root=root, kept=root + os.sep)
+        except plans_bridge.PlansBridgeError as exc:  # its words name the folder, which is nobody's business
+            raise plans_bridge.PlansBridgeError(str(exc).replace(root + os.sep, "")) from exc
+
+
+def _keep_outputs(req, rows, output_dir):
+    """The papers a request made, as private files on it, in place of the ones it made before."""
+    made = {row["file_path"].replace("/", "-"): row["file_path"] for row in rows}
+    for old in fx.get_all("File", filters={"attached_to_doctype": "Document Request", "attached_to_name": req.name},
+                          fields=["name", "file_name"]):
+        if old["file_name"] in made:
+            fx.delete_doc("File", old["name"], ignore_permissions=True, delete_permanently=True)
+    for file_name, relative_path in made.items():
+        with open(_contained_output_path(output_dir, relative_path), "rb") as fh:
+            save_private_file(fh.read(), file_name, "Document Request", req.name)
+
+
 def _kind(relative_path):
     if relative_path.endswith(documents_lib.PITCH_DECK_SUFFIX):
         return "deck"
@@ -387,10 +424,11 @@ def process_document_request(name):
     req.db_set("status", "Processing")
     scope = req.get("document_scope") or "Full Suite"
     try:
-        if req.get("questions_file"):
-            plans_bridge.write_questions(req.business_name, read_file(req.questions_file).decode("utf-8"),
-                                             workspace_root=req.get("workspace_root") or None)
-        produced = _process_briefs(req) if scope == "Briefs" else _process_compile(req, scope)
+        with _workspace(req) as at:
+            if req.get("questions_file"):
+                plans_bridge.write_questions(req.business_name, read_file(req.questions_file).decode("utf-8"),
+                                             workspace_root=at["workspace_root"])
+            produced = _process_briefs(req, at) if scope == "Briefs" else _process_compile(req, scope, at)
     except (plans_bridge.PlansBridgeError, profile_lib.ProfileRenderError) as exc:
         _fail(req, str(exc))
         return
@@ -405,33 +443,36 @@ def process_document_request(name):
         req.db_set("error_message", "")
 
 
-def _process_compile(req, scope):
+def _process_compile(req, scope, at):
     artifacts = documents_lib.parse_artifacts(req.get("artifacts"))
     result = plans_bridge.compile_documents(
-        req.business_name, workspace_root=req.get("workspace_root") or None,
-        compliance_root=req.get("compliance_root") or None,
+        req.business_name, workspace_root=at["workspace_root"],
+        compliance_root=at.get("compliance_root"),
         render=documents_lib.needs_render(scope, bool(req.get("render_binaries"))), only=artifacts or None)
     selected = list(result["written"]) if artifacts else documents_lib.select_outputs(scope, result["written"])
     rows = [{"file_path": rel, "kind": _kind(rel)} for rel in selected]
     warnings = list(result["warnings"])
     if req.get("render_profile"):
         if documents_lib.BUSINESS_PROFILE_FILENAME in selected:
-            rows.extend(_render_branded_profile(req, result["output_dir"]))
+            rows.extend(_render_branded_profile(req, result["output_dir"], at))
         else:
             warnings.append("Render A4 Profile was requested but this request does not deliver "
                             f"{documents_lib.BUSINESS_PROFILE_FILENAME}; add {documents_lib.BUSINESS_PROFILE_STEM} to the "
                             "artifact selection (or use a markdown scope). Nothing was rendered.")
+    if at.get("kept"):
+        _keep_outputs(req, rows, result["output_dir"])
+    warnings = [w.replace(at.get("kept") or "\0", "") for w in warnings]
     _record_outputs(req, rows, documents_lib.format_warnings(warnings, result["missing_fields"]), result.get("completeness"))
     if not rows:
         req.db_set("error_message", f"The compiler wrote {len(result['written'])} files but none matched scope {scope!r}")
     return len(rows)
 
 
-def _render_branded_profile(req, output_dir):
-    values = plans_bridge.instance_values(req.business_name, workspace_root=req.get("workspace_root") or None,
-                                              compliance_root=req.get("compliance_root") or None)
+def _render_branded_profile(req, output_dir, at):
+    values = plans_bridge.instance_values(req.business_name, workspace_root=at["workspace_root"],
+                                              compliance_root=at.get("compliance_root"))
     sdict = system_dict(req.design_system) if req.get("design_system") else None
-    pages = profile_lib.render_profile_pages(values["values"], system_dict=sdict, pack_dir=req.get("profile_pack_dir") or None,
+    pages = profile_lib.render_profile_pages(values["values"], system_dict=sdict, pack_dir=at.get("profile_pack_dir"),
                                              generated_on=fx.nowdate())
     rows = []
     for rel, svg_text in pages.items():
@@ -443,11 +484,13 @@ def _render_branded_profile(req, output_dir):
     return rows
 
 
-def _process_briefs(req):
-    result = plans_bridge.export_briefs(req.business_name, workspace_root=req.get("workspace_root") or None,
-                                            compliance_root=req.get("compliance_root") or None)
+def _process_briefs(req, at):
+    result = plans_bridge.export_briefs(req.business_name, workspace_root=at["workspace_root"],
+                                            compliance_root=at.get("compliance_root"))
     out_dir = result["output_dir"]
     rows = [{"file_path": os.path.relpath(path, out_dir).replace(os.sep, "/"), "kind": "brief"} for path in result["briefs"]]
+    if at.get("kept"):
+        _keep_outputs(req, rows, out_dir)
     _record_outputs(req, rows, "\n".join(result["coaching"]), None)
     if not rows:
         req.db_set("error_message", "No brief had its required marketing answers; see warnings for the questions that "
@@ -464,9 +507,11 @@ def hot_folder_settings():
 
 
 def run_hot_folder_pass(force=False):
-    """One pass over the configured inbox (paths are the administrator's own settings in Design Studio Settings)."""
+    """One pass over the configured inbox. The paths are folders on the server's own disk that a business types in, so
+    only the ones that `folders` allows are used, also when they were saved another way."""
     cfg = hot_folder_settings()
-    if not (cfg["enabled"] or force) or not cfg["inbox"] or not cfg["outbox"]:
+    pair = folders.hot(cfg) if cfg["enabled"] or force else None
+    if not pair:
         return []
     sdict = None
     if cfg["design_system"]:
@@ -478,7 +523,7 @@ def run_hot_folder_pass(force=False):
                 fx.db.set_single_value("Design Studio Settings", "hot_folder_last_run", said)
             return results
         sdict = system_dict(cfg["design_system"])
-    results = engine_bridge.process_hot_folder(cfg["inbox"], cfg["outbox"], system_dict=sdict, format=cfg["format"],
+    results = engine_bridge.process_hot_folder(*pair, system_dict=sdict, format=cfg["format"],
                                                sheet=cfg["sheet"])
     if results:
         fx.db.set_single_value("Design Studio Settings", "hot_folder_last_run", json.dumps(results)[:100000])
