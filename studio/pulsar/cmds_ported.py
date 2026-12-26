@@ -24,6 +24,7 @@ import json
 import os
 from pulsar import sdk_fx_v16 as fx
 from pulsar import sdk_cmds_v16 as sc
+from pulsar import tenancy
 
 
 
@@ -126,19 +127,22 @@ def upload_file(file_data, filename):
     File. Returns {"file_url"} for create_design_request's
     ``file_urls``, comply_upload, audit_upload, extract_palette or
     create_document_request's ``questions_file``."""
-    require('File', 'create')
+    require('Design Request', 'create')
     import base64
     import os
     if not (filename or '').lower().endswith(UPLOAD_EXTENSIONS):
         fx.throw('Upload a PNG, JPEG, WebP, SVG or .md file')
     if ',' in file_data[:100]:
         file_data = file_data.split(',', 1)[1]
-    raw = base64.b64decode(file_data)
+    try:
+        raw = base64.b64decode(file_data)
+    except ValueError:
+        fx.throw('This file could not be read. Pick it again.')
     if len(raw) > MAX_UPLOAD_BYTES:
         fx.throw(f'File is too large; the limit is {MAX_UPLOAD_BYTES // (1024 * 1024)}MB per file')
-    f = fx.get_doc({'doctype': 'File', 'file_name': os.path.basename(filename), 'is_private': 1, 'content': raw})
-    f.save()
-    return {'file_url': f.file_url}
+    from pulsar import http_api, platform_api_v16
+    row = platform_api_v16.save_file(http_api.session_registry(), os.path.basename(filename), raw, 1, user=fx.session.user)
+    return {'file_url': row['file_url']}
 
 
 def list_design_systems():
@@ -174,6 +178,8 @@ def save_hot_folder_settings(values):
     require('Design Studio Settings', 'write')
     if isinstance(values, str):
         values = json.loads(values)
+    if tenancy.enabled() and any((values or {}).get(k) for k in ('enabled', 'inbox', 'outbox')):
+        fx.throw('A hot folder works only on a server of your own. Upload the files here instead.')
     doc = fx.get_single('Design Studio Settings')
     mapping = {'enabled': 'hot_folder_enabled', 'inbox': 'hot_folder_inbox', 'outbox': 'hot_folder_outbox', 'sheet': 'hot_folder_sheet', 'format': 'hot_folder_format', 'design_system': 'hot_folder_design_system'}
     for key, field in mapping.items():
