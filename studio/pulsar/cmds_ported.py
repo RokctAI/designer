@@ -24,7 +24,6 @@ import json
 import os
 from pulsar import sdk_fx_v16 as fx
 from pulsar import sdk_cmds_v16 as sc
-from pulsar import tenancy
 
 
 
@@ -178,8 +177,6 @@ def save_hot_folder_settings(values):
     require('Design Studio Settings', 'write')
     if isinstance(values, str):
         values = json.loads(values)
-    if tenancy.enabled() and any((values or {}).get(k) for k in ('enabled', 'inbox', 'outbox')):
-        fx.throw('A hot folder works only on a server of your own. Upload the files here instead.')
     doc = fx.get_single('Design Studio Settings')
     mapping = {'enabled': 'hot_folder_enabled', 'inbox': 'hot_folder_inbox', 'outbox': 'hot_folder_outbox', 'sheet': 'hot_folder_sheet', 'format': 'hot_folder_format', 'design_system': 'hot_folder_design_system'}
     for key, field in mapping.items():

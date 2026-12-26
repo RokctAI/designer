@@ -114,8 +114,17 @@ class Studio(Base):
         self.assertEqual((self.get("Design Request", "stuck")["status"], self.get("Design Request", "fine")["status"]),
                          ("Failed", "Processing"))
 
+    def folders(self):
+        """An inbox and an outbox inside the folder that this server's own configuration gives the studio."""
+        place = tempfile.TemporaryDirectory()
+        self.addCleanup(place.cleanup)
+        self.reg.conf["studio_folder"] = place.name
+        for name in ("in", "out"):
+            os.mkdir(os.path.join(place.name, name))
+        return os.path.join(place.name, "in"), os.path.join(place.name, "out")
+
     def test_the_hot_folder_does_nothing_until_enabled_then_records_the_pass(self):
-        inbox, outbox = tempfile.mkdtemp(), tempfile.mkdtemp()
+        inbox, outbox = self.folders()
         with open(os.path.join(inbox, "a.png"), "wb") as fh:
             fh.write(flat_png())
         self.add("Design Studio Settings", name="Design Studio Settings", hot_folder_enabled=0, hot_folder_inbox=inbox,
@@ -146,7 +155,7 @@ class Studio(Base):
         self.assertEqual(self.get("Design System", "Look")["stroke_widths"], " 1, 2.5 ,")
 
     def test_a_design_system_saved_before_that_check_is_named_on_the_hot_folder_page(self):
-        inbox, outbox = tempfile.mkdtemp(), tempfile.mkdtemp()
+        inbox, outbox = self.folders()
         with open(os.path.join(inbox, "a.png"), "wb") as fh:
             fh.write(flat_png())
         self.add("Design System", **self.look("Old look", type_scale="12, big"))
