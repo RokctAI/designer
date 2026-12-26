@@ -2,7 +2,9 @@
 designer package of this repository (its root is put on sys.path here; deployed sites install designer-compliance)."""
 
 import io
+import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -125,6 +127,40 @@ class Studio(Base):
         self.jobs.process_hot_folder()
         self.assertTrue(os.listdir(outbox))
         self.assertTrue(self.get("Design Studio Settings", "Design Studio Settings").get("hot_folder_last_run"))
+
+    def look(self, name, **values):
+        return dict({"name": name, "system_name": name, "color_tokens": [{"token_name": "primary", "hex": "#1a56db", "role": "primary"}],
+                     "type_scale": "12,14,16", "stroke_widths": "1,2"}, **values)
+
+    def test_a_design_system_with_a_setting_nobody_can_use_is_not_saved(self):
+        save = lambda **values: fx.get_doc(dict(self.look("Look"), doctype="Design System", **values)).insert()  # noqa: E731
+        for field, value, words in (("type_scale", "12, big", "Type Scale must be a comma-separated list of numbers; got 'big'"),
+                                    ("stroke_widths", "1;2", "Stroke Widths must be a comma-separated list of numbers; got '1;2'"),
+                                    ("stroke_widths", "nan", "Stroke Widths must be a comma-separated list of numbers; got 'nan'"),
+                                    ("grid", "wide", "Grid must be a number; got 'wide'")):
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(Exception, re.escape(words)):
+                save(**{field: value})
+        self.assertIsNone(self.get("Design System", "Look"))
+        save(type_scale="", stroke_widths=" 1, 2.5 ,")
+        self.assertEqual(self.get("Design System", "Look")["stroke_widths"], " 1, 2.5 ,")
+
+    def test_a_design_system_saved_before_that_check_is_named_on_the_hot_folder_page(self):
+        inbox, outbox = tempfile.mkdtemp(), tempfile.mkdtemp()
+        with open(os.path.join(inbox, "a.png"), "wb") as fh:
+            fh.write(flat_png())
+        self.add("Design System", **self.look("Old look", type_scale="12, big"))
+        self.add("Design Studio Settings", name="Design Studio Settings", hot_folder_enabled=1, hot_folder_inbox=inbox,
+                 hot_folder_outbox=outbox, hot_folder_design_system="Old look")
+        last = lambda: json.loads(self.get("Design Studio Settings", "Design Studio Settings")["hot_folder_last_run"])  # noqa: E731
+        for _ in range(2):
+            self.jobs.process_hot_folder()
+            self.assertEqual([(r["source"], r["passed"], r["problems"]) for r in last()],
+                             [("Old look", False, ["Type Scale must be a comma-separated list of numbers; got 'big'"])])
+        self.assertEqual((os.listdir(inbox), os.listdir(outbox)), (["a.png"], []))
+        self.reg.store.update("Design System", "Old look", self.look("Old look"))  # put right: the waiting file goes through
+        self.jobs.process_hot_folder()
+        self.assertEqual([r["source"] for r in last()], ["a.png"])
+        self.assertTrue(os.listdir(outbox))
 
     def test_a_campaign_derives_each_format_from_the_master(self):
         self.request("master", status="Ready", format="a4-poster")

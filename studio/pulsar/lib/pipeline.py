@@ -468,7 +468,16 @@ def run_hot_folder_pass(force=False):
     cfg = hot_folder_settings()
     if not (cfg["enabled"] or force) or not cfg["inbox"] or not cfg["outbox"]:
         return []
-    sdict = system_dict(cfg["design_system"]) if cfg["design_system"] else None
+    sdict = None
+    if cfg["design_system"]:
+        problems = engine_dict_lib.validate_system_fields(fx.get_doc("Design System", cfg["design_system"]))
+        if problems:  # saved before its settings were checked: no file goes through, and the page names what to change
+            results = [{"source": cfg["design_system"], "passed": False, "score": 0, "outputs": [], "problems": problems}]
+            said = json.dumps(results)[:100000]
+            if said != fx.db.get_single_value("Design Studio Settings", "hot_folder_last_run"):
+                fx.db.set_single_value("Design Studio Settings", "hot_folder_last_run", said)
+            return results
+        sdict = system_dict(cfg["design_system"])
     results = engine_bridge.process_hot_folder(cfg["inbox"], cfg["outbox"], system_dict=sdict, format=cfg["format"],
                                                sheet=cfg["sheet"])
     if results:

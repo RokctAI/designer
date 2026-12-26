@@ -69,8 +69,8 @@ def fail_stuck_requests():
     fx.db.commit()
 
 
-def _lib():
-    """The studio engine package (studio/pulsar/lib), loaded once from beside this file."""
+def _lib(name='pipeline'):
+    """A module of the studio engine package (studio/pulsar/lib), which is loaded once from beside this file."""
     import importlib.util
     import os
     import sys
@@ -82,7 +82,7 @@ def _lib():
         sys.modules['pulsar_studio_lib'] = module
         spec.loader.exec_module(module)
     import importlib
-    return importlib.import_module('pulsar_studio_lib.pipeline')
+    return importlib.import_module('pulsar_studio_lib.' + name)
 
 
 QUEUE_SWEEP_MINUTES = 15
@@ -104,6 +104,15 @@ def process_hot_folder():
     """Every scheduler tick: one hot-folder pass when enabled in Design Studio Settings."""
     _lib().run_hot_folder_pass()
 
+
+def check_design_system(reg, d):
+    """A design system with a setting that can't be used is refused when it is saved, so that nothing stops on it later."""
+    problems = _lib('engine_dict').validate_system_fields(d)
+    if problems:
+        fx.throw("\n".join(problems), title="Design System")
+
+
+DOC_EVENTS = {"Design System": {"validate": [check_design_system]}}
 
 SCHEDULER_EVENTS = {
     "all": [

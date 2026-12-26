@@ -29,6 +29,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import re
 from typing import Any
 
@@ -56,6 +57,18 @@ CORE_SCALAR_FIELDS = ("max_colors", "snap_warning_distance", "type_scale",
                       "large_text_size", "print_bleed", "print_min_stroke",
                       "print_max_ink_coverage", "brand_name")
 
+# The settings that hold one number, with the name a person sees.
+NUMBER_FIELDS = (("max_colors", "Max Colors"),
+                 ("snap_warning_distance", "Snap Warning Distance"),
+                 ("grid", "Grid"), ("min_element_size", "Min Element Size"),
+                 ("gradient_max_stops", "Gradient Max Stops"),
+                 ("min_contrast_text", "Min Contrast (Text)"),
+                 ("min_contrast_large_text", "Min Contrast (Large Text)"),
+                 ("large_text_size", "Large Text Size"),
+                 ("print_bleed", "Print Bleed"),
+                 ("print_min_stroke", "Print Min Stroke"),
+                 ("print_max_ink_coverage", "Print Max Ink Coverage"))
+
 # Settings the Designer engine reads that are not part of the core
 # contract. On import they are kept under extensions.designer (which
 # the engine reads back) instead of being dropped.
@@ -71,6 +84,16 @@ def is_valid_hex(value: str) -> bool:
     return bool(HEX_RE.match(value or ""))
 
 
+def _number(value: Any) -> float | None:
+    """The number a setting holds, or None: it isn't one a size or a
+    limit can be ("abc", "nan", "inf")."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def parse_csv_floats(value: str, field_label: str = "value") -> list[float]:
     """Parse a CSV string of numbers ("12, 14,16") into floats.
 
@@ -81,13 +104,14 @@ def parse_csv_floats(value: str, field_label: str = "value") -> list[float]:
         part = part.strip()
         if not part:
             continue
-        try:
-            out.append(float(part))
-        except ValueError:
+        number = _number(part)
+        if number is not None:
+            out.append(number)
+        else:
             raise ValueError(
                 f"{field_label} must be a comma-separated list of numbers; "
                 f"got {part!r}"
-            ) from None
+            )
     return out
 
 
@@ -130,6 +154,10 @@ def validate_system_fields(doc: Any) -> list[str]:
             parse_csv_floats(str(_get(doc, field, "") or ""), label)
         except ValueError as exc:
             problems.append(str(exc))
+    for field, label in NUMBER_FIELDS:
+        value = _get(doc, field, "")
+        if value != "" and _number(value) is None:
+            problems.append(f"{label} must be a number; got {value!r}")
     seen: set[str] = set()
     for row in _get(doc, "extensions", []) or []:
         namespace = str(_get(row, "namespace", "") or "")
