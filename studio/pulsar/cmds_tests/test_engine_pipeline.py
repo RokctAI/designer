@@ -136,10 +136,11 @@ class Studio(Base):
         save = lambda **values: fx.get_doc(dict(self.look("Look"), doctype="Design System", **values)).insert()  # noqa: E731
         for field, value, words in (("type_scale", "12, big", "Type Scale must be a comma-separated list of numbers; got 'big'"),
                                     ("stroke_widths", "1;2", "Stroke Widths must be a comma-separated list of numbers; got '1;2'"),
-                                    ("stroke_widths", "nan", "Stroke Widths must be a comma-separated list of numbers; got 'nan'"),
-                                    ("grid", "wide", "Grid must be a number; got 'wide'")):
+                                    ("stroke_widths", "nan", "Stroke Widths must be a comma-separated list of numbers; got 'nan'")):
             with self.subTest(field=field, value=value), self.assertRaisesRegex(Exception, re.escape(words)):
                 save(**{field: value})
+        with self.assertRaisesRegex(Exception, "Grid.*number"):  # core reads every number field first (pulsar.readable)
+            save(grid="wide")
         self.assertIsNone(self.get("Design System", "Look"))
         save(type_scale="", stroke_widths=" 1, 2.5 ,")
         self.assertEqual(self.get("Design System", "Look")["stroke_widths"], " 1, 2.5 ,")
