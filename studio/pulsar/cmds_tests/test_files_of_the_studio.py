@@ -100,6 +100,7 @@ class FilesOfTheStudio(StudioCalls):
         row = self.papers("acme", "DOC-A", questions_file=self.answers("acme", trading_name="Sunrise Traders", mission="Only acme says this"))
         self.assertEqual((row["status"], bool(row["outputs"])), ("Ready", True), row.get("error_message"))
         mine = {f["file_name"]: f for f in self.rows("acme", "File", attached_to_name="DOC-A")}
+        mine.pop("questions.md", None)  # the answers the request names: whoever may read the request opens them too
         self.assertEqual(set(mine), {o["file_path"].replace("/", "-") for o in row["outputs"]})
         self.assertEqual({f["is_private"] for f in mine.values()}, {1})
         with tenancy.use("acme"):
